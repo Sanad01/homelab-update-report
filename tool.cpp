@@ -1,19 +1,17 @@
+#include "UpgradeReporter.h"
+
 #include <cstddef>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
-#include <string>
 
 using namespace std;
 
-const int readUpgrade(ifstream& file);
+UpgradeReporter::UpgradeReporter() {}
 
-/*
- *@desc: Reads a file to get the latest upgrad WITH AN END-DATE
- *@param: fName - the name of the file to be read
- *@return: returns the number of lines read
- */
-int readFile(string fName) {
+UpgradeReporter::~UpgradeReporter() {}
+
+const int UpgradeReporter::readFile(const string &fName) {
 
   ifstream file(fName);
 
@@ -21,14 +19,14 @@ int readFile(string fName) {
     throw runtime_error("Couldn't open file\n");
   }
 
-  const int linesRead = readUpgrade(file);
-  
+  const int linesRead = findUpgrade(file, "2026-11-23");
+
   file.close();
 
   return linesRead;
 }
 
-const int readUpgrade(ifstream &file) {
+const int UpgradeReporter::findUpgrade(ifstream &file, const string &date) {
   int linesRead = 0;
   string line = "";
   string incompleteUpgrade;
@@ -45,36 +43,50 @@ const int readUpgrade(ifstream &file) {
       incompleteUpgrade = line;
     }
 
-    if (line.find("End-Date:") == 0) {
+    if (line.find("End-Date: " + date) == 0) {
       completeUpgrade = incompleteUpgrade;
+      parseUpgrade(completeUpgrade, 9); // 9 is the chars in "Upgrade: "
     }
   }
 
-  const string prefix = "Upgrade: ";
-  const size_t nameStart = prefix.size();
-  const size_t nameEnd = completeUpgrade.find(" (", nameStart);
-  const size_t comma = completeUpgrade.find(", ", nameEnd);
-  const size_t closeParen = completeUpgrade.find(')', nameEnd);
-
-  if (nameEnd != string::npos && closeParen != string::npos &&
-      comma < closeParen) {
-    const int oldVersionStart = nameEnd + 2; // Skip " ("
-    const int newVersionStart = comma + 2;   // Skip ", "
-
-    const string packageName =
-        completeUpgrade.substr(nameStart, nameEnd - nameStart);
-    const string oldVersion =
-        completeUpgrade.substr(oldVersionStart, comma - oldVersionStart);
-    const string newVersion =
-        completeUpgrade.substr(newVersionStart, closeParen - newVersionStart);
-
-    cout << packageName << "  " << oldVersion << " → " << newVersion << '\n';
-  }
   return linesRead;
 }
 
-int main() {
-  int lines = readFile("test.txt");
-  cout <<  "lines read: " << lines << '\n';
-  return 0;
-}  
+const int UpgradeReporter::parseUpgrade(const string &upgrade,
+                                        const int prefixSize) {
+
+  int upgradesParsed = 0;
+  size_t nameStart = prefixSize;
+  size_t closeParen = 0;
+  while (closeParen == 0 or upgrade[closeParen + 1] == ',') {
+    if (upgradesParsed != 0) {
+      nameStart = closeParen + 2;
+    }
+    size_t nameEnd = upgrade.find(" (", nameStart);
+    size_t comma = upgrade.find(", ", nameEnd);
+    closeParen = upgrade.find(')', nameEnd);
+
+    if (nameEnd != string::npos && closeParen != string::npos &&
+        comma < closeParen) {
+      int oldVersionStart = nameEnd + 2; // Skip " ("
+      int newVersionStart = comma + 2;   // Skip ", "
+
+      string packageName = upgrade.substr(nameStart, nameEnd - nameStart);
+      string oldVersion =
+          upgrade.substr(oldVersionStart, comma - oldVersionStart);
+      string newVersion =
+          upgrade.substr(newVersionStart, closeParen - newVersionStart);
+
+      upgrades.push_back(packageName + "  " + oldVersion + " → " + newVersion);
+      ++upgradesParsed;
+    }
+  }
+  return upgradesParsed;
+}
+
+void UpgradeReporter::displayUpgrades() const {
+
+  for (const string &upgradeLine : upgrades) {
+    cout << upgradeLine << '\n';
+  }
+}
