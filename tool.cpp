@@ -11,7 +11,7 @@ UpgradeReporter::UpgradeReporter() {}
 
 UpgradeReporter::~UpgradeReporter() {}
 
-const int UpgradeReporter::readFile(const string &fName) {
+const int UpgradeReporter::readFile(const string &fName, const string& date, const bool dateFlag) {
 
   ifstream file(fName);
 
@@ -19,18 +19,19 @@ const int UpgradeReporter::readFile(const string &fName) {
     throw runtime_error("Couldn't open file\n");
   }
 
-  const int linesRead = findUpgrade(file, "2026-11-23");
+  const int linesRead = findUpgrade(file, date, dateFlag);
 
   file.close();
 
   return linesRead;
 }
 
-const int UpgradeReporter::findUpgrade(ifstream &file, const string &date) {
+const int UpgradeReporter::findUpgrade(ifstream &file, const string &date, const bool dateFlag) {
   int linesRead = 0;
   string line = "";
   string incompleteUpgrade;
   string completeUpgrade;
+  bool foundDate = false;
 
   while (getline(file, line)) {
     ++linesRead;
@@ -42,13 +43,27 @@ const int UpgradeReporter::findUpgrade(ifstream &file, const string &date) {
     if (line.find("Upgrade:") == 0) {
       incompleteUpgrade = line;
     }
-
-    if (line.find("End-Date: " + date) == 0) {
+    
+    // this branch will only run if the user enters an existing date    
+    if (dateFlag == true && line.find("End-Date: " + date) == 0) {
       completeUpgrade = incompleteUpgrade;
-      parseUpgrade(completeUpgrade, 9); // 9 is the chars in "Upgrade: "
+      foundDate = true; 
+    }
+
+    // this branch will run when the user doesn't use a date
+    if (dateFlag == false && line.find("End-Date: ") == 0) {
+       completeUpgrade = incompleteUpgrade;
     }
   }
 
+  // user picked a date that doesn't exist
+  if (!foundDate && completeUpgrade.empty()) {
+    cout << "Selected date doesn't exist\n";
+    return linesRead;
+  }
+
+  cout << "Upgrades parsed: " << parseUpgrade(completeUpgrade, 9) << endl; // 9 is the chars in "Upgrade: "
+  
   return linesRead;
 }
 
@@ -60,14 +75,16 @@ const int UpgradeReporter::parseUpgrade(const string &upgrade,
   size_t closeParen = 0;
   while (closeParen == 0 or upgrade[closeParen + 1] == ',') {
     if (upgradesParsed != 0) {
-      nameStart = closeParen + 2;
+      nameStart = closeParen + 3;
     }
     size_t nameEnd = upgrade.find(" (", nameStart);
     size_t comma = upgrade.find(", ", nameEnd);
     closeParen = upgrade.find(')', nameEnd);
 
+    // make sure log entries are malformed by checking the find return value
+    // npos means not found
     if (nameEnd != string::npos && closeParen != string::npos &&
-        comma < closeParen) {
+        comma != string::npos && comma < closeParen) {
       int oldVersionStart = nameEnd + 2; // Skip " ("
       int newVersionStart = comma + 2;   // Skip ", "
 
@@ -90,3 +107,4 @@ void UpgradeReporter::displayUpgrades() const {
     cout << upgradeLine << '\n';
   }
 }
+

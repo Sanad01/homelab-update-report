@@ -10,7 +10,7 @@ public:
   UpgradeReporter();
   ~UpgradeReporter();
 
-  const int readFile(const string &fName);
+  const int readFile(const string &fName, const string& date, const bool dateFlag);
   void displayUpgrades() const;
 
 private:
@@ -19,9 +19,7 @@ private:
    *@param: fName - the name of the file to be read
    *@return: returns the number of lines read
    */
-  const int findUpgrade(ifstream &file, const string &date);
+  const int findUpgrade(ifstream &file, const string &date, const bool dateFlag);
   const int parseUpgrade(const string &upgrade, const int prefixSize);
   vector<string> upgrades;
-  string fName;
-  
 };  
