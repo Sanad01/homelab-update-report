@@ -28,9 +28,7 @@ private:
 */
 class UpgradeTransaction {
 public:
-  UpgradeTransaction(const std::string &date, const std::string &time);
-
-  void addUpgrade(const PackageUpgrade &upgrade);
+  UpgradeTransaction(const std::string &date, const std::string &time, std::vector<PackageUpgrade> &&upgrades); // Accept an rvalue reference to make ownership transfer explicit
 
   const std::string &getDate() const;
   const std::string &getTime() const;
@@ -58,4 +56,8 @@ public:
   virtual ~LogParser() = default;
 
   virtual std::optional<UpgradeTransaction> parseNext(std::istream &input) = 0;
+
+protected:
+  virtual void parseUpgrade(std::string &upgrade, const int prefixSize,
+                            std::vector<PackageUpgrade> &upgrades) = 0;
 };

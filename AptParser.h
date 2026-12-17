@@ -8,5 +8,9 @@ public:
   AptParser() = default;
   ~AptParser() = default;
 
-  std::optional<UpgradeTransaction> parseNext(std::istream &input) override;  
+  std::optional<UpgradeTransaction> parseNext(std::istream &input) override;
+
+private:
+  void parseUpgrade(const std::string &upgrade, const int prefixSize,
+                          std::vector<PackageUpgrade> &upgrades);
 };  
