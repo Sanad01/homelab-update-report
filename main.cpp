@@ -1,22 +1,20 @@
 #include "UpgradeReporter.h"
+#include "AptParser.h"
 
+#include <fstream>
 #include <iostream>
-#include <ctime>
-#include <iomanip>
-#include <iostream>
-#include <ostream>
 #include <regex>
-#include <sstream>
 #include <string>
 
 using namespace std;
 
-int main(int argc, char* argv[]) {
+int main(int argc, char *argv[]) {
   UpgradeReporter reporter;
+  AptParser parser;
 
   string date;
+
   const regex datePattern("[0-9]{4}-[0-9]{2}-[0-9]{2}");
-  bool dateFlag = false;
 
   for (int i = 1; i < argc; ++i) {
     const string option = argv[i];
@@ -29,27 +27,23 @@ int main(int argc, char* argv[]) {
     switch (option[1]) {
     case 'h':
       cout << "Show package upgrades for a given date.\n\n"
-                << "Usage\n"
-                << "  " << argv[0] << " [-d YYYY-MM-DD]\n\n"
-                << "Options\n"
-                << "  -d YYYY-MM-DD  Show upgrades for the specified date.\n"
-                << "                 Defaults to today's date.\n";
+           << "Usage\n"
+           << "  " << argv[0] << " [-d YYYY-MM-DD]\n\n"
+           << "Options\n"
+           << "  -d YYYY-MM-DD  Show upgrades for the specified date.\n"
+           << "                 Defaults to the most recent upgrade date.\n"
+           << "  -h             Display this help message.\n";
+
       return 0;
 
     case 'd':
-      if (i + 1 >= argc || argv[i + 1][0] == '-') {
+      if (i + 1 >= argc || argv[i + 1][0] == '-' || !regex_match(argv[i+1], datePattern)) {
         cerr << "-d requires a date in YYYY-MM-DD format.\n";
         return 1;
       }
 
-      ++i;
-      date = argv[i];
-      dateFlag = true;
-
-      if (!regex_match(date, datePattern)) {
-        cerr << "Date must be in YYYY-MM-DD format.\n";
-        return 1;
-      }
+      date = argv[++i]; // have to increment i here to avoid cerr above
+      
       break;
 
     default:
@@ -58,25 +52,16 @@ int main(int argc, char* argv[]) {
     }
   }
 
-  // if (date.empty()) {
-  //   const time_t now = time(nullptr);
-  //   const tm *localDate = localtime(&now);
+  ifstream file("test.txt");
 
-  //   if (localDate == nullptr) {
-  //     cerr << "Could not determine today's date.\n";
-  //     return 1;
-  //   }
+  if (!file.is_open()) {
+    cerr << "Couldn't open file.\n";
+    return 1;
+  }
 
-  //   ostringstream formattedDate;
-  //   formattedDate << put_time(localDate, "%Y-%m-%d");
-  //   date = formattedDate.str();
-  // }
+  reporter.generateReport(parser, file, date);
 
-  const int linesRead = reporter.readFile("test.txt", date, dateFlag);
+  reporter.display();
 
-  cout << "Lines read: " << linesRead << endl;
-
-  reporter.displayUpgrades();
-  
   return 0;
 }

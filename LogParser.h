@@ -58,6 +58,6 @@ public:
   virtual std::optional<UpgradeTransaction> parseNext(std::istream &input) = 0;
 
 protected:
-  virtual void parseUpgrade(std::string &upgrade, const int prefixSize,
+  virtual void parseUpgrade(const std::string &upgrade, const int prefixSize,
                             std::vector<PackageUpgrade> &upgrades) = 0;
 };

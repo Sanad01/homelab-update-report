@@ -12,5 +12,5 @@ public:
 
 private:
   void parseUpgrade(const std::string &upgrade, const int prefixSize,
-                          std::vector<PackageUpgrade> &upgrades);
+                          std::vector<PackageUpgrade> &upgrades) override;
 };  

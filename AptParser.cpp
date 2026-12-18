@@ -21,7 +21,7 @@ std::optional<UpgradeTransaction> AptParser::parseNext(std::istream &input) {
       parseUpgrade(line, 9, upgrades);
     }
 
-    if (line.find("End-Date:") == 0) {
+    if (line.find("End-Date:") == 0  && !upgrades.empty()) {
       return UpgradeTransaction(date, time, std::move(upgrades));
     }
   }
